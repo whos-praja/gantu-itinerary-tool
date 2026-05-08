@@ -1,0 +1,6 @@
+Flask
+reportlab
+Pillow
+cohere
+python-dotenv
+gunicorn

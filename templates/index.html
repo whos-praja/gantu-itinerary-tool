@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gantu — Itinerary Generator</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body {
+            background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+            min-height: 100vh;
+            font-family: 'Segoe UI', sans-serif;
+        }
+        .card {
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        .input-field {
+            background: rgba(255, 255, 255, 0.07);
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            color: white;
+            transition: all 0.3s ease;
+        }
+        .input-field:focus {
+            background: rgba(255, 255, 255, 0.12);
+            border-color: #f59e0b;
+            outline: none;
+            box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.15);
+        }
+        .input-field option {
+            background: #1e293b;
+            color: white;
+        }
+        .label {
+            color: #94a3b8;
+            font-size: 0.8rem;
+            font-weight: 600;
+            letter-spacing: 0.05em;
+            text-transform: uppercase;
+        }
+        .section-title {
+            color: #f59e0b;
+            font-size: 0.75rem;
+            font-weight: 700;
+            letter-spacing: 0.1em;
+            text-transform: uppercase;
+            border-bottom: 1px solid rgba(245, 158, 11, 0.3);
+            padding-bottom: 8px;
+            margin-bottom: 16px;
+        }
+        .checkbox-label {
+            color: #cbd5e1;
+            font-size: 0.875rem;
+            cursor: pointer;
+        }
+        .checkbox-label:hover {
+            color: #f59e0b;
+        }
+        .generate-btn {
+            background: linear-gradient(135deg, #f59e0b, #d97706);
+            transition: all 0.3s ease;
+        }
+        .generate-btn:hover {
+            background: linear-gradient(135deg, #d97706, #b45309);
+            transform: translateY(-1px);
+            box-shadow: 0 8px 25px rgba(245, 158, 11, 0.4);
+        }
+        .generate-btn:active {
+            transform: translateY(0px);
+        }
+        .loading-overlay {
+            display: none;
+            position: fixed;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            background: rgba(0,0,0,0.85);
+            z-index: 9999;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+        .spinner {
+            width: 60px;
+            height: 60px;
+            border: 4px solid rgba(245, 158, 11, 0.2);
+            border-top: 4px solid #f59e0b;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body>
+
+<!-- Loading Overlay -->
+<div class="loading-overlay" id="loadingOverlay">
+    <div class="spinner mb-6"></div>
+    <p class="text-white text-xl font-semibold">Crafting your itinerary...</p>
+    <p class="text-slate-400 text-sm mt-2">This may take 20–30 seconds</p>
+</div>
+
+<!-- Header -->
+<div class="w-full py-6 px-8 flex items-center justify-between">
+    <div>
+        <h1 class="text-2xl font-bold text-white tracking-wide">✈️ Gantu</h1>
+        <p class="text-slate-400 text-xs tracking-widest uppercase mt-1">Itinerary Generator</p>
+    </div>
+    <div class="text-right">
+        <p class="text-slate-500 text-xs">Internal Tool — Sales Use Only</p>
+    </div>
+</div>
+
+<!-- Main Form -->
+<div class="max-w-4xl mx-auto px-6 pb-16">
+    <div class="card rounded-2xl p-8">
+
+        <form action="/generate" method="POST" id="itineraryForm">
+
+            <!-- ── SECTION 1: Customer Info ── -->
+            <div class="mb-8">
+                <p class="section-title">01 — Customer Information</p>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+
+                    <div>
+                        <label class="label block mb-2">Customer Name *</label>
+                        <input type="text" name="customer_name" required placeholder="e.g. Rahul Sharma"
+                            class="input-field w-full rounded-lg px-4 py-3 text-sm" />
+                    </div>
+
+                    <div>
+                        <label class="label block mb-2">Special Occasion</label>
+                        <input type="text" name="special_occasion" placeholder="e.g. Honeymoon, Anniversary, Birthday"
+                            class="input-field w-full rounded-lg px-4 py-3 text-sm" />
+                    </div>
+
+                </div>
+            </div>
+
+            <!-- ── SECTION 2: Trip Details ── -->
+            <div class="mb-8">
+                <p class="section-title">02 — Trip Details</p>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+
+                    <div>
+                        <label class="label block mb-2">Origin City *</label>
+                        <input type="text" name="origin" required placeholder="e.g. Mumbai"
+                            class="input-field w-full rounded-lg px-4 py-3 text-sm" />
+                    </div>
+
+                    <div>
+                        <label class="label block mb-2">Destination(s) *</label>
+                        <input type="text" name="destination" required placeholder="e.g. Bali, Indonesia"
+                            class="input-field w-full rounded-lg px-4 py-3 text-sm" />
+                    </div>
+
+                    <div>
+                        <label class="label block mb-2">Travel Start Date *</label>
+                        <input type="date" name="start_date" required
+                            class="input-field w-full rounded-lg px-4 py-3 text-sm" />
+                    </div>
+
+                    <div>
+                        <label class="label block mb-2">Number of Days *</label>
+                        <input type="number" name="num_days" required min="1" max="30" placeholder="e.g. 7"
+                            class="input-field w-full rounded-lg px-4 py-3 text-sm" />
+                    </div>
+
+                    <div>
+                        <label class="label block mb-2">Number of Adults *</label>
+                        <input type="number" name="adults" required min="1" placeholder="e.g. 2"
+                            class="input-field w-full rounded-lg px-4 py-3 text-sm" />
+                    </div>
+
+                    <div>
+                        <label class="label block mb-2">Number of Children</label>
+                        <input type="number" name="children" min="0" placeholder="e.g. 1"
+                            class="input-field w-full rounded-lg px-4 py-3 text-sm" />
+                    </div>
+
+                    <div class="md:col-span-2">
+                        <label class="label block mb-2">Children's Ages (if any)</label>
+                        <input type="text" name="children_ages" placeholder="e.g. 5, 8"
+                            class="input-field w-full rounded-lg px-4 py-3 text-sm" />
+                    </div>
+
+                </div>
+            </div>
+
+            <!-- ── SECTION 3: Preferences ── -->
+            <div class="mb-8">
+                <p class="section-title">03 — Preferences & Style</p>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+
+                    <div>
+                        <label class="label block mb-2">Budget Tier *</label>
+                        <select name="budget" required class="input-field w-full rounded-lg px-4 py-3 text-sm">
+                            <option value="" disabled selected>Select budget</option>
+                            <option value="Budget">Budget</option>
+                            <option value="Mid-Range">Mid-Range</option>
+                            <option value="Luxury">Luxury</option>
+                            <option value="Ultra Luxury">Ultra Luxury</option>
+                        </select>
+                    </div>
+
+                    <div>
+                        <label class="label block mb-2">Accommodation Preference *</label>
+                        <select name="accommodation" required class="input-field w-full rounded-lg px-4 py-3 text-sm">
+                            <option value="" disabled selected>Select accommodation</option>
+                            <option value="Hostel">Hostel</option>
+                            <option value="3 Star Hotel">3 Star Hotel</option>
+                            <option value="4 Star Hotel">4 Star Hotel</option>
+                            <option value="5 Star Hotel">5 Star Hotel</option>
+                            <option value="Villa / Private Stay">Villa / Private Stay</option>
+                            <option value="Resort">Resort</option>
+                        </select>
+                    </div>
+
+                    <div>
+                        <label class="label block mb-2">Dietary Preference *</label>
+                        <select name="dietary" required class="input-field w-full rounded-lg px-4 py-3 text-sm">
+                            <option value="" disabled selected>Select preference</option>
+                            <option value="No Preference">No Preference</option>
+                            <option value="Vegetarian">Vegetarian</option>
+                            <option value="Non-Vegetarian">Non-Vegetarian</option>
+                            <option value="Vegan">Vegan</option>
+                            <option value="Jain">Jain</option>
+                            <option value="Halal">Halal</option>
+                        </select>
+                    </div>
+
+                    <div>
+                        <label class="label block mb-2">Pace of Travel *</label>
+                        <select name="pace" required class="input-field w-full rounded-lg px-4 py-3 text-sm">
+                            <option value="" disabled selected>Select pace</option>
+                            <option value="Relaxed">Relaxed — fewer activities, more leisure</option>
+                            <option value="Moderate">Moderate — balanced mix</option>
+                            <option value="Packed">Packed — see as much as possible</option>
+                        </select>
+                    </div>
+
+                </div>
+
+                <!-- Trip Type Checkboxes -->
+                <div class="mt-5">
+                    <label class="label block mb-3">Trip Type / Vibe * (select all that apply)</label>
+                    <div class="grid grid-cols-2 md:grid-cols-3 gap-3">
+                        <label class="checkbox-label flex items-center gap-2">
+                            <input type="checkbox" name="trip_type" value="Adventure" class="accent-amber-400"> Adventure
+                        </label>
+                        <label class="checkbox-label flex items-center gap-2">
+                            <input type="checkbox" name="trip_type" value="Relaxation" class="accent-amber-400"> Relaxation
+                        </label>
+                        <label class="checkbox-label flex items-center gap-2">
+                            <input type="checkbox" name="trip_type" value="Cultural" class="accent-amber-400"> Cultural
+                        </label>
+                        <label class="checkbox-label flex items-center gap-2">
+                            <input type="checkbox" name="trip_type" value="Honeymoon" class="accent-amber-400"> Honeymoon
+                        </label>
+                        <label class="checkbox-label flex items-center gap-2">
+                            <input type="checkbox" name="trip_type" value="Family" class="accent-amber-400"> Family
+                        </label>
+                        <label class="checkbox-label flex items-center gap-2">
+                            <input type="checkbox" name="trip_type" value="Food & Culinary" class="accent-amber-400"> Food & Culinary
+                        </label>
+                        <label class="checkbox-label flex items-center gap-2">
+                            <input type="checkbox" name="trip_type" value="Wildlife & Nature" class="accent-amber-400"> Wildlife & Nature
+                        </label>
+                        <label class="checkbox-label flex items-center gap-2">
+                            <input type="checkbox" name="trip_type" value="Beach & Water" class="accent-amber-400"> Beach & Water
+                        </label>
+                        <label class="checkbox-label flex items-center gap-2">
+                            <input type="checkbox" name="trip_type" value="Spiritual" class="accent-amber-400"> Spiritual
+                        </label>
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- ── SECTION 4: Additional Info ── -->
+            <div class="mb-8">
+                <p class="section-title">04 — Additional Information</p>
+                <div class="grid grid-cols-1 gap-5">
+
+                    <div>
+                        <label class="label block mb-2">Must-Visit Places / Special Preferences</label>
+                        <textarea name="preferences" rows="3"
+                            placeholder="e.g. Must visit Ubud Rice Terraces, want a sunset dinner, prefer boutique hotels..."
+                            class="input-field w-full rounded-lg px-4 py-3 text-sm resize-none"></textarea>
+                    </div>
+
+                    <div>
+                        <label class="label block mb-2">Activities / Things to Avoid</label>
+                        <textarea name="avoid" rows="2"
+                            placeholder="e.g. No water sports, avoid crowded tourist spots, no spicy food..."
+                            class="input-field w-full rounded-lg px-4 py-3 text-sm resize-none"></textarea>
+                    </div>
+
+                </div>
+            </div>
+
+            <!-- ── SUBMIT BUTTON ── -->
+            <div class="text-center mt-6">
+                <button type="submit" class="generate-btn text-white font-bold py-4 px-12 rounded-xl text-base tracking-wide">
+                    ✈️ Generate Itinerary PDF
+                </button>
+                <p class="text-slate-500 text-xs mt-3">Takes about 20–30 seconds to generate</p>
+            </div>
+
+        </form>
+    </div>
+</div>
+
+<!-- Loading Script -->
+<script>
+    document.getElementById('itineraryForm').addEventListener('submit', function() {
+        document.getElementById('loadingOverlay').style.display = 'flex';
+    });
+</script>
+
+</body>
+</html>
